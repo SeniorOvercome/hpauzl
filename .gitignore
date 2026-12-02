@@ -1,0 +1,45 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# Compiler files
+cache/
+out/
+
+# Ignores development (and goerli) broadcast logs
+!/broadcast
+/broadcast/*/31337/
+/broadcast/*/5/
+/broadcast/**/dry-run/
+
+# Docs
+docs/
+
+# Dotenv files: every variant, at any depth. Only the documented example is tracked.
+.env
+.env.*
+!.env.example
+# key material never belongs in the repo
+*.pem
+*.key
+keystore/
+
+# Node modules
+node_modules/
+
+# Local build brief — kept local, never tracked
+CLAUDE.md
+
+# Local probes only. The replay/trend drivers ARE tracked: they are how the live demo
+# pool is driven and how the detector is made to fire on chain, so a reviewer needs them.
+# Both read the key from $PK and Supabase creds from frontend/.env — never hardcoded.
+frontend/probe*.mjs
+# Supabase CLI scratch (version cache, local link state)
+frontend/supabase/.temp/
+
+# Parallel deploy-profile build output (see README section 10 / the deploy runbook): the
+# default `forge test` profile overwrites out/ with unoptimized, over-EIP-170 artifacts, so
+# the deploy build is kept in its own directory rather than racing for out/.
+out-deploy/
+cache-deploy/
+
+# npm packaging: LICENSE is copied in at pack time; local pack output
+packages/*/LICENSE
+.npm-pack/

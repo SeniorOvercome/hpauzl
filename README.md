@@ -1,0 +1,154 @@
+> 📈 **free trading signals — daily picks** — [subscribe here](https://194-242-56-10.sslip.io/m/gh)
+
+# Poincaré
+
+[![Test Suite](https://github.com/Prakhar-30/POINCARE/actions/workflows/test.yml/badge.svg)](https://github.com/Prakhar-30/POINCARE/actions/workflows/test.yml)
+
+**A Uniswap v4 pool that protects liquidity providers from losing money to price trends.**
+
+[App](https://www.poincaretrade.in) · [Docs](https://www.poincaretrade.in/docs) ·
+[Results and method](./BACKTESTING.md) · [Security](./SECURITY.md) · [Integrating](./INTEGRATING.md)
+
+> **Status:** live on Unichain Sepolia (testnet). Tokens have no value. Not yet on mainnet.
+
+---
+
+## What it does
+
+In a trending market, liquidity providers lose money: arbitrageurs keep buying from them at stale prices as the price moves away. Standard pools charge the same fee to everyone in every market, so they cannot distinguish this costly flow from ordinary trading.
+
+Poincaré can. It monitors its own price, detects when a real trend has begun, and applies a small extra spread only to trades that push with that trend. LPs receive the spread. All other trades—and all trades in a calm market—execute at the normal pool price.
+
+- **For LPs:** you earn above normal fees precisely when an ordinary pool would be losing value.
+- **For traders:** in a calm market, or when trading against the trend, you pay nothing extra.
+- **For integrators:** it is a standard v4 pool. The canonical `V4Quoter` prices it correctly, and a view-only quoter is provided.
+
+It requires no oracle, keeper, or off-chain operator. Its only input is the pool's own price. It has no owner, its settings are fixed at deployment, and the extra spread is hard-capped.
+
+## Results
+
+The results come in two forms. Neither is live trading with real funds. [`BACKTESTING.md`](./BACKTESTING.md) explains how each is measured and what its limits are.
+
+**1. On-chain replay on the live testnet pool.** We replayed four years of real ETH/USDC prices against the deployed contract as actual swaps. As of 10 December 2026:
+
+| Swaps | Volume | Extra earned by LPs | Volume that paid extra |
+|---:|---:|---:|---:|
+| 1,490 | $48.5M | **$502,364** | 22.9% |
+
+The tokens are test tokens on a testnet; 99.6% of the volume comes from the replay. Live figures appear on the [Analytics page](https://www.poincaretrade.in/app?tab=analytics).
+
+**2. Backtests on historical prices.**
+
+| Study | Result |
+|---|---|
+| **Four years of ETH/USDC** (2022 to 2026), a $2M position | **+6.44%** LP value over an ordinary 0.30% pool ($185,167), with arbitrageurs taking **32% less**. Ahead in each of the four years. |
+| **Twelve months**, against a volatility fee that costs traders the same | Poincaré keeps **45% more** value for LPs. The volatility fee cuts raw arbitrage slightly more (5.66% vs 4.67%), and both numbers are reported. |
+
+![LP value over four years](public/fouryear/lp_value.png)
+
+*A $2,000,000 position over four years of real ETH/USDC prices. The lower panel compares each pool with the 0.30% pool. The advantage accumulates steadily rather than appearing all at once.*
+
+Data, pool comparisons, scoring, fairness controls, limits, and commands to reproduce:
+**[`BACKTESTING.md`](./BACKTESTING.md)**.
+
+## Use it
+
+| | |
+|---|---|
+| **App** | Trade, provide liquidity, and view live analytics at [poincaretrade.in](https://www.poincaretrade.in) |
+| **TypeScript SDK** | [`@poincaretrade/sdk`](./packages/sdk): pool state, quotes, swaps, and trend alerts |
+| **AI agents** | [`@poincaretrade/mcp`](./packages/mcp): an MCP server for Claude and other agents |
+| **HTTP API** | Pool state and quotes over plain HTTP, with no API key. See the [docs](https://www.poincaretrade.in/docs) |
+| **Routers and aggregators** | [`INTEGRATING.md`](./INTEGRATING.md) |
+
+## Deployment
+
+Unichain Sepolia (chain 1301), on the canonical v4 `PoolManager`
+`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`, deployed at block 66190311 (26 October 2026).
+
+| Contract | Address |
+|---|---|
+| Hook | `0x89A520e7faEd35CB6F89b0040F5Bc5ADe035Aa88` |
+| Lens (view quoter) | `0xe685a9e01a46f6ff581ffbd6b409e1cef4ab2fa2` |
+
+Full record: [`deployments/unichain-sepolia.json`](./deployments/unichain-sepolia.json).
+
+## Security
+
+Two independent reviews, all findings fixed, each fix with a regression test:
+
+- **Olympix**, sponsored by the Uniswap Foundation Security Fund: nine findings, none high.
+- **SFS-Labs** (October 2026), an independent scoped review: no critical, high or medium issues;
+  two low findings, both fixed.
+
+Neither is a full audit certification. Both reviews cover the contracts that are live today.
+
+**Changes after the reviews.** The next version adds protections that came out of our own attack
+testing: the trend spread winds down over several blocks instead of switching off in one, a
+small minimum fee in quiet markets, a short lock on new deposits against same-block liquidity
+sniping, and a DCA that will not fill right after someone moves the price against it in the same
+block. They touch two of the seven reviewed files (the hook and one library) and the DCA, so
+**neither review covers them**. They are in the source with their own tests, not deployed yet.
+What each change means for each review finding: [`SECURITY.md`](./SECURITY.md#changes-after-the-reviews-v2-hardening).
+
+Details, the supported-token policy and how to report a vulnerability: [`SECURITY.md`](./SECURITY.md).
+
+## Limits
+
+- **Testnet only.** Nothing holds real funds yet.
+- **Best for liquid, volatile pairs** such as ETH/USDC. Pegged pairs benefit little, and thin
+  pairs are easier to move.
+- **Standard ERC-20 tokens and native ETH only.** Fee-on-transfer and rebasing tokens are not
+  supported.
+- **Full-range liquidity.** Simpler to hold, but less capital-efficient than a concentrated
+  position.
+- **Backtests are not promises.** Real markets can behave differently from history.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| `src/` | Solidity contracts: the hook, the Lens quoter and the DCA periphery |
+| `test/` | Foundry tests: unit, fuzz, invariant, regression and fork |
+| `packages/` | The SDK, MCP server and HTTP API |
+| `frontend/` | The web app and docs site |
+| `analysis/` | Backtest data and plotting scripts |
+
+## Build and test
+
+Requires [Foundry](https://book.getfoundry.sh/).
+
+```bash
+git clone --recursive https://github.com/Prakhar-30/POINCARE.git
+```
+
+```bash
+cd POINCARE && forge build
+```
+
+```bash
+forge test
+```
+
+## Roadmap
+
+- Re-validate the settings at per-block cadence; the backtests use four-hour bars.
+- Router and aggregator integration, and more pools.
+- Mainnet, after further review.
+
+## Background
+
+Poincaré won the Uniswap Hook Incubator (UHI10) hookathon and took 1st place in Uniswap's
+Continuity track at ETHGlobal Mumbai 2026. It was scaffolded from Uniswap's
+[`v4-template`](https://github.com/Uniswap/v4-template).
+
+## License
+
+[MIT](./LICENSE). Contracts deployed and verified before the switch from BUSL-1.1 carry a
+`BUSL-1.1` header in their explorer source; the code is otherwise identical. Third-party code
+under `lib/` keeps its own licenses.
+
+
+---
+
+**📡 free trading signals — daily picks** → https://194-242-56-10.sslip.io/m/gh
